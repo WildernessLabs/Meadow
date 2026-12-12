@@ -3,9 +3,9 @@ name: Build OS and RT
 on:
   repository_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, 'meadow-*' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'meadow-*' ]
 
 jobs:
   build:
@@ -31,17 +31,40 @@ jobs:
     - name: Checkout required submodules
       run: |
         git config --global url."https://github.com/".insteadOf "git@github.com:"
-        git submodule update --init --depth 1 mbedtls mono/external/corefx
+        git submodule update --init --depth 1 mbedtls
+
+    #
+    #   The .NET 10 Mono runtime is built from the WildernessLabs/runtime fork,
+    #   which build-mono.sh expects next to this repository (../runtime).  Clone
+    #   it on the runner so the container user owns it; build-mono.sh then syncs
+    #   it to the right branch.
+    #
+    - name: Clone the runtime
+      run: git clone --filter=blob:none https://github.com/WildernessLabs/runtime.git ../runtime
 
     - name: Build Docker image for the OS build.
       run: docker build -t nuttx-build -f ./DockerFiles/Build/Dockerfile .
 
+    #
+    #   The checkout is a detached HEAD, so tell build-mono.sh which branch this
+    #   is (the PR's source branch, or the pushed branch).  The runtime branch of
+    #   the same name is used if there is one, otherwise the branch this PR
+    #   targets (or the pushed branch), then main.
+    #
+    #   The refs go through env rather than being expanded into the script, as a
+    #   branch name is untrusted input.
+    #
     - name: Build the OS and RT
-      run: docker run --rm -v $PWD:/project -w /project --user "$(id -u):$(id -g)" nuttx-build ./build.sh --force --clean
+      env:
+        SOURCE_BRANCH: ${{ github.head_ref || github.ref_name }}
+        BASE_BRANCH: ${{ github.base_ref || github.ref_name }}
+      run: |
+        docker run --rm \
+          -v "$PWD:/project" -v "$PWD/../runtime:/runtime" -w /project \
+          -e BUILD_SOURCEBRANCHNAME="$SOURCE_BRANCH" \
+          -e MEADOW_BASE_BRANCH="$BASE_BRANCH" \
+          --user "$(id -u):$(id -g)" nuttx-build ./build.sh --force --clean
 
-    #
-    #   Artifacts match those published by the Azure pipeline (azure-pipelines.yml).
-    #
     - name: Upload the OS
       uses: actions/upload-artifact@v4
       with:
@@ -64,44 +87,3 @@ jobs:
           nuttx/System.map
           nuttx/User.map
           bootloader/Debug/Meadow.BL.elf
-
-  bcl:
-
-    runs-on: ubuntu-latest
-
-    steps:
-    - name: Checkout source code
-      uses: actions/checkout@v4
-
-    #
-    #   The BCL needs the mbedtls headers and the Mono external submodules.
-    #   llvm-project is skipped as it is large and not used by the BCL.
-    #   Recursive because some (e.g. api-doc-tools) have nested submodules.
-    #
-    - name: Checkout required submodules
-      run: |
-        git config --global url."https://github.com/".insteadOf "git@github.com:"
-        git submodule update --init --recursive --depth 1 mbedtls \
-          $(git config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}' | grep '^mono/external/' | grep -v llvm-project)
-
-    - name: Build Docker image for the BCL build.
-      run: docker build -t nuttx-build -f ./DockerFiles/Build/Dockerfile .
-
-    - name: Build the BCL
-      run: docker run --rm -v $PWD:/project -w /project --user "$(id -u):$(id -g)" nuttx-build ./build-mono-bcl.sh --verbose
-
-    #
-    #   Match the Azure pipeline (azure-pipelines-bcl.yml), which flattens the
-    #   BCL into a meadow_assemblies folder.
-    #
-    - name: Stage the BCL
-      run: |
-        mkdir -p artifacts/meadow_assemblies
-        find monobcl/libs/bcl -type f -exec cp {} artifacts/meadow_assemblies/ \;
-
-    - name: Upload the BCL
-      uses: actions/upload-artifact@v4
-      with:
-        name: BCL
-        if-no-files-found: error
-        path: artifacts

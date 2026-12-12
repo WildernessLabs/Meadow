@@ -15,7 +15,13 @@ RUN apt-get update && apt-get install -y \
     gcc-arm-none-eabi binutils-arm-none-eabi \
     python3.10 python3-distutils python3-pip python3-apt \
     xxd srecord sed clang-15 zip \
-    rsync curl wget ca-certificates cmake
+    rsync curl wget ca-certificates cmake ninja-build
+
+#
+#   The .NET 10 Mono runtime needs CMake 3.26 or later; Ubuntu 22.04 has 3.22.
+#   pip installs a newer one in /usr/local/bin, which comes first on PATH.
+#
+RUN pip3 install "cmake>=3.26"
 
 RUN groupadd -g 1000 dev \
         && useradd -u 1000 -g dev -d /home/dev dev \

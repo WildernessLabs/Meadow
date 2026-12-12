@@ -104,8 +104,17 @@ else
   if [ "$MEADOW_BRANCH" = "HEAD" ] || [ -z "$MEADOW_BRANCH" ]; then
     printf "No Meadow branch detected, leaving runtime on its current ref\n"
   else
+    #
+    # MEADOW_BASE_BRANCH (set by CI to the branch a PR targets) is tried
+    # before main, so that a meadow-3.0 PR without a runtime branch of its
+    # own builds against the meadow-3.0 runtime.
+    #
     if git -C "$RUNTIME_DIR" rev-parse --verify "origin/$MEADOW_BRANCH" &>/dev/null; then
       TARGET_BRANCH="$MEADOW_BRANCH"
+    elif [ -n "${MEADOW_BASE_BRANCH:-}" ] && \
+         git -C "$RUNTIME_DIR" rev-parse --verify "origin/$MEADOW_BASE_BRANCH" &>/dev/null; then
+      printf "Runtime branch '%s' not found upstream, falling back to %s\n" "$MEADOW_BRANCH" "$MEADOW_BASE_BRANCH"
+      TARGET_BRANCH="$MEADOW_BASE_BRANCH"
     else
       printf "Runtime branch '%s' not found upstream, falling back to main\n" "$MEADOW_BRANCH"
       TARGET_BRANCH="main"
