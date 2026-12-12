@@ -58,7 +58,7 @@ SECTIONS
     /*  libmonosgen-2.0.a                     — main runtime                  */
     /*  libmono-component-marshal-ilgen-static.a — P/Invoke marshalling       */
     /*  libmono-component-hot_reload-stub-static.a                            */
-    /*  libmono-component-debugger-stub-static.a                              */
+    /*  libmono-component-debugger-static.a   — managed debugger agent        */
     /*  libmono-component-diagnostics_tracing-stub-static.a                   */
     /*  libminipal.a                          — platform abstraction          */
     /*  libaotminipal.a                       — AOT platform abstraction      */
@@ -82,7 +82,7 @@ SECTIONS
     } > uflash :text
 
     .text : {
-        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-stub-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*) .text .text.* .rodata .rodata.*)
+        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*) .text .text.* .rodata .rodata.*)
         . = ALIGN(131072);
         _etext = ABSOLUTE(.);
     } > uflash
@@ -106,7 +106,7 @@ SECTIONS
 
     .ARM.exidx : {
         __exidx_start = ABSOLUTE(.);
-        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-stub-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*) .ARM.exidx* .gnu.linkonce.armexidx.*)
+        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*) .ARM.exidx* .gnu.linkonce.armexidx.*)
         __exidx_end = ABSOLUTE(.);
     } > uflash
 
@@ -116,20 +116,20 @@ SECTIONS
     .data : {
         . = ALIGN(8192);
         _sdata = ABSOLUTE(.);
-        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-stub-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*) .data .data.* .gnu.linkonce.d.* CONSTRUCTORS)
+        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*) .data .data.* .gnu.linkonce.d.* CONSTRUCTORS)
         _edata = ABSOLUTE(.);
     } > usram AT > uflash :data
 
     .bss : {
         . = ALIGN(512);
         _sbss = ABSOLUTE(.);
-        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-stub-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*) .bss .bss.* .gnu.linkonce.b.* )
+        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*) .bss .bss.* .gnu.linkonce.b.* )
         . = ALIGN(8192);
         _ebss = ABSOLUTE(.);
     } > usram
 
     .comment 0 : {
-        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-stub-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*)  .comment)
+        *(EXCLUDE_FILE(*libapps.a:sqlite_compile_sqlite3.o *libmonosgen-2.0.a:* *libmono-component-marshal-ilgen-static.a:* *libmono-component-hot_reload-stub-static.a:* *libmono-component-debugger-static.a:* *libmono-component-diagnostics_tracing-stub-static.a:* *libminipal.a:* *libaotminipal.a:* *libsgen_objects.a:*)  .comment)
     } > usram :comment
 
     /* Stabs debugging sections */
@@ -175,7 +175,7 @@ SECTIONS
         *libmonosgen-2.0.a:* (.text .text.*)
         *libmono-component-marshal-ilgen-static.a:* (.text .text.*)
         *libmono-component-hot_reload-stub-static.a:* (.text .text.*)
-        *libmono-component-debugger-stub-static.a:* (.text .text.*)
+        *libmono-component-debugger-static.a:* (.text .text.*)
         *libmono-component-diagnostics_tracing-stub-static.a:* (.text .text.*)
         *libminipal.a:* (.text .text.*)
         *libaotminipal.a:* (.text .text.*)
@@ -193,7 +193,7 @@ SECTIONS
         *libmonosgen-2.0.a:* (.data .data.* .rodata .rodata.* .gnu.linkonce.d.*)
         *libmono-component-marshal-ilgen-static.a:* (.data .data.* .rodata .rodata.* .gnu.linkonce.d.*)
         *libmono-component-hot_reload-stub-static.a:* (.data .data.* .rodata .rodata.* .gnu.linkonce.d.*)
-        *libmono-component-debugger-stub-static.a:* (.data .data.* .rodata .rodata.* .gnu.linkonce.d.*)
+        *libmono-component-debugger-static.a:* (.data .data.* .rodata .rodata.* .gnu.linkonce.d.*)
         *libmono-component-diagnostics_tracing-stub-static.a:* (.data .data.* .rodata .rodata.* .gnu.linkonce.d.*)
         *libminipal.a:* (.data .data.* .rodata .rodata.* .gnu.linkonce.d.*)
         *libaotminipal.a:* (.data .data.* .rodata .rodata.* .gnu.linkonce.d.*)
@@ -209,7 +209,7 @@ SECTIONS
         *libmonosgen-2.0.a:* (.comment)
         *libmono-component-marshal-ilgen-static.a:* (.comment)
         *libmono-component-hot_reload-stub-static.a:* (.comment)
-        *libmono-component-debugger-stub-static.a:* (.comment)
+        *libmono-component-debugger-static.a:* (.comment)
         *libmono-component-diagnostics_tracing-stub-static.a:* (.comment)
         *libminipal.a:* (.comment)
         *libaotminipal.a:* (.comment)
@@ -223,7 +223,7 @@ SECTIONS
         *libmonosgen-2.0.a:* (.bss .bss.* .gnu.linkonce.b.* )
         *libmono-component-marshal-ilgen-static.a:* (.bss .bss.* .gnu.linkonce.b.* )
         *libmono-component-hot_reload-stub-static.a:* (.bss .bss.* .gnu.linkonce.b.* )
-        *libmono-component-debugger-stub-static.a:* (.bss .bss.* .gnu.linkonce.b.* )
+        *libmono-component-debugger-static.a:* (.bss .bss.* .gnu.linkonce.b.* )
         *libmono-component-diagnostics_tracing-stub-static.a:* (.bss .bss.* .gnu.linkonce.b.* )
         *libminipal.a:* (.bss .bss.* .gnu.linkonce.b.* )
         *libaotminipal.a:* (.bss .bss.* .gnu.linkonce.b.* )
