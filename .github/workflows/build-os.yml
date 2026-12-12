@@ -3,9 +3,9 @@ name: Build OS and RT
 on:
   repository_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, 'meadow-*' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'meadow-*' ]
 
 jobs:
   build:
@@ -13,11 +13,77 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+    #
+    #   Full history is needed because the build number is the count of commits
+    #   since version.txt last changed.  blob:none keeps the fetch small.
+    #
     - name: Checkout source code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        filter: blob:none
+
+    #
+    #   Only the submodules the OS build uses are fetched.  The submodule URLs
+    #   are SSH, which needs a key the runner does not have; they are all
+    #   public so rewrite them to anonymous HTTPS.
+    #
+    - name: Checkout required submodules
+      run: |
+        git config --global url."https://github.com/".insteadOf "git@github.com:"
+        git submodule update --init --depth 1 mbedtls
+
+    #
+    #   The .NET 10 Mono runtime is built from the WildernessLabs/runtime fork,
+    #   which build-mono.sh expects next to this repository (../runtime).  Clone
+    #   it on the runner so the container user owns it; build-mono.sh then syncs
+    #   it to the right branch.
+    #
+    - name: Clone the runtime
+      run: git clone --filter=blob:none https://github.com/WildernessLabs/runtime.git ../runtime
 
     - name: Build Docker image for the OS build.
       run: docker build -t nuttx-build -f ./DockerFiles/Build/Dockerfile .
 
+    #
+    #   The checkout is a detached HEAD, so tell build-mono.sh which branch this
+    #   is (the PR's source branch, or the pushed branch).  The runtime branch of
+    #   the same name is used if there is one, otherwise the branch this PR
+    #   targets (or the pushed branch), then main.
+    #
+    #   The refs go through env rather than being expanded into the script, as a
+    #   branch name is untrusted input.
+    #
     - name: Build the OS and RT
-      run: docker run --rm -v $PWD:/project -w /project --user "$(id -u):$(id -g)" nuttx-build ./build.sh --force --clean
+      env:
+        SOURCE_BRANCH: ${{ github.head_ref || github.ref_name }}
+        BASE_BRANCH: ${{ github.base_ref || github.ref_name }}
+      run: |
+        docker run --rm \
+          -v "$PWD:/project" -v "$PWD/../runtime:/runtime" -w /project \
+          -e BUILD_SOURCEBRANCHNAME="$SOURCE_BRANCH" \
+          -e MEADOW_BASE_BRANCH="$BASE_BRANCH" \
+          --user "$(id -u):$(id -g)" nuttx-build ./build.sh --force --clean
+
+    - name: Upload the OS
+      uses: actions/upload-artifact@v4
+      with:
+        name: Meadow.OS
+        if-no-files-found: error
+        path: |
+          nuttx/Meadow.OS.bin
+          nuttx/Meadow.OS.Update.bin
+          nuttx/Meadow.OS.Runtime.bin
+          nuttx/build-info.json
+
+    - name: Upload the debug symbols
+      uses: actions/upload-artifact@v4
+      with:
+        name: Meadow.OS Debug Symbols
+        if-no-files-found: error
+        path: |
+          nuttx/nuttx.elf
+          nuttx/nuttx_user.elf
+          nuttx/System.map
+          nuttx/User.map
+          bootloader/Debug/Meadow.BL.elf
