@@ -111,8 +111,16 @@ else
   if [ "$MEADOW_BRANCH" = "HEAD" ] || [ -z "$MEADOW_BRANCH" ]; then
     printf "No Meadow branch detected, leaving runtime on its current ref\n"
   else
+    #
+    # MEADOW_BASE_BRANCH (set by CI to the branch a PR targets) is tried
+    # before main, as in build-mono.sh.
+    #
     if git -C "$RUNTIME_DIR" rev-parse --verify "origin/$MEADOW_BRANCH" &>/dev/null; then
       TARGET_BRANCH="$MEADOW_BRANCH"
+    elif [ -n "${MEADOW_BASE_BRANCH:-}" ] && \
+         git -C "$RUNTIME_DIR" rev-parse --verify "origin/$MEADOW_BASE_BRANCH" &>/dev/null; then
+      printf "Runtime branch '%s' not found upstream, falling back to %s\n" "$MEADOW_BRANCH" "$MEADOW_BASE_BRANCH"
+      TARGET_BRANCH="$MEADOW_BASE_BRANCH"
     else
       printf "Runtime branch '%s' not found upstream, falling back to main\n" "$MEADOW_BRANCH"
       TARGET_BRANCH="main"
@@ -336,6 +344,18 @@ done
 # ──────────────────────────────────────────────────────────────────────
 # Summary
 # ──────────────────────────────────────────────────────────────────────
+
+#
+# Record what the package was built from (the same fields as Rebase's
+# build-info.txt).  The tree hash identifies the source even when the same
+# tree is reached by different commits, for example after a merge.
+#
+cat > "$OUTPUT_DIR/build-info.txt" << EOF
+runtime_commit=$(git -C "$RUNTIME_DIR" rev-parse HEAD)
+runtime_tree=$(git -C "$RUNTIME_DIR" rev-parse 'HEAD^{tree}')
+framework=$BCL_VERSION
+corelib_configuration=$BUILD_CONFIG
+EOF
 
 DLL_COUNT=$(ls -1 "$OUTPUT_DIR"/*.dll 2>/dev/null | wc -l | tr -d ' ')
 TOTAL_SIZE=$(du -sh "$OUTPUT_DIR" 2>/dev/null | awk '{print $1}')
