@@ -415,7 +415,7 @@ int hcom_mono_stdxxx_read_fifo_loop()
     ret = poll(poll_fds, 2, -1);
     if(ret < 0)
     {
-      if(errno == -EINTR)
+      if(errno == EINTR)
       {
         continue;       // Ignore interruptions
       }
@@ -659,7 +659,7 @@ static int hcom_mono_open_mono_fifo(char *fifoRedirect, int stdxxxFileNo)
     std_temp_write_fd = open(fifoRedirect, O_WRONLY);
     if(std_temp_write_fd == -1)
     {
-      if(errno == -EINTR)
+      if(errno == EINTR)
       {
         continue;
       }
