@@ -87,3 +87,44 @@ jobs:
           nuttx/System.map
           nuttx/User.map
           bootloader/Debug/Meadow.BL.elf
+
+  #
+  #   The managed assemblies (meadow_assemblies) that Meadow apps are trimmed
+  #   against and deployed with, built from the same runtime branch as the OS.
+  #   This runs on the runner, not in the build container: the runtime's own
+  #   build.sh installs the .NET SDK it needs.
+  #
+  assemblies:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout source code
+      uses: actions/checkout@v4
+
+    #
+    #   build-managed-assemblies.sh expects the runtime next to this repository
+    #   (../runtime) and syncs it to the right branch, as in the build job.
+    #
+    - name: Clone the runtime
+      run: git clone --filter=blob:none https://github.com/WildernessLabs/runtime.git ../runtime
+
+    #
+    #   The refs go through env rather than being expanded into the script, as a
+    #   branch name is untrusted input.
+    #
+    - name: Build the managed assemblies
+      env:
+        BUILD_SOURCEBRANCHNAME: ${{ github.head_ref || github.ref_name }}
+        MEADOW_BASE_BRANCH: ${{ github.base_ref || github.ref_name }}
+      run: ./build-managed-assemblies.sh --clean
+
+    - name: Upload the managed assemblies
+      uses: actions/upload-artifact@v4
+      with:
+        name: meadow_assemblies
+        if-no-files-found: error
+        path: |
+          artifacts/meadow_assemblies/*.dll
+          artifacts/meadow_assemblies/ILLink.Descriptors.xml
+          artifacts/meadow_assemblies/build-info.txt
