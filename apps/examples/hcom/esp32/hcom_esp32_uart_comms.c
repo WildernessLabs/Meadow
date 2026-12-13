@@ -169,7 +169,7 @@ static void hcom_esp32_uart_takesem(sem_t *semaphore)
   {
     ret = sem_wait(semaphore);    // Take the semaphore (perhaps waiting)
   }
-  while (ret == -EINTR);
+  while ((ret < 0) && (errno == EINTR));
 }
 
 //====================================================================

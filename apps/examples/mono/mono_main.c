@@ -1241,6 +1241,62 @@ static char *build_tpa_list(const char *base_path)
 }
 
 /****************************************************************************
+ * Name: set_mono_env_options
+ *
+ * Description:
+ *   Pass the options hcom gives us (for example --debug and
+ *   --debugger-agent=... for a debug session) to Mono.  The runtime reads
+ *   them from MONO_ENV_OPTIONS in monovm_execute_assembly().  Arguments not
+ *   starting with '-' are ignored.
+ *
+ ****************************************************************************/
+
+static void set_mono_env_options(int argc, char *argv[])
+{
+  size_t length = 0;
+  int i;
+
+  for (i = 0; i < argc; i++)
+    {
+      if ((argv[i] != NULL) && (argv[i][0] == '-'))
+        {
+          length += strlen(argv[i]) + 1;
+        }
+    }
+
+  if (length == 0)
+    {
+      syslog(LOG_INFO, "Mono options: none\n");
+      return;
+    }
+
+  char *options = malloc(length);
+  if (options == NULL)
+    {
+      syslog(LOG_ERR, "Mono options: out of memory, options ignored\n");
+      return;
+    }
+
+  options[0] = '\0';
+  for (i = 0; i < argc; i++)
+    {
+      if ((argv[i] != NULL) && (argv[i][0] == '-'))
+        {
+          if (options[0] != '\0')
+            {
+              strcat(options, " ");
+            }
+
+          strcat(options, argv[i]);
+        }
+    }
+
+  setenv("MONO_ENV_OPTIONS", options, 1);
+  syslog(LOG_NOTICE, "Mono options: %s\n", options);
+  free(options);
+}
+
+/****************************************************************************
  * Public Functions
  ****************************************************************************/
 
@@ -1326,6 +1382,21 @@ int meadow_mono_main(int hcom_argc, char *hcom_argv[])
    * without this, the first Console.Write deadlocks on re-entrant
    * Monitor.Enter through EnsureInitializedCore → lock(Console.Out). */
   setenv("DOTNET_SYSTEM_CONSOLE_SKIP_TERMINAL_INIT", "1", 1);
+
+  set_mono_env_options(hcom_argc, hcom_argv);
+
+  /* hcom passes --debugger-agent= only when a debug session was requested. */
+
+  const char *debugger_supported = "false";
+
+  for (int i = 0; i < hcom_argc; i++)
+    {
+      if ((hcom_argv[i] != NULL) &&
+          (strncmp(hcom_argv[i], "--debugger-agent=", 17) == 0))
+        {
+          debugger_supported = "true";
+        }
+    }
 
   /* Constrain GC heap for limited SDRAM (~29MB user heap).
    * SDRAM budget: GC heap + CoreLib cache (6MB) + thread stacks + Mono metadata.
@@ -1520,7 +1591,7 @@ int meadow_mono_main(int hcom_argc, char *hcom_argv[])
     "true",
     "false",  /* System.Diagnostics.Tracing.EventSource.IsSupported */
     "false",  /* System.Net.Http.EnableActivityPropagation */
-    "false",  /* System.Diagnostics.Debugger.IsSupported */
+    debugger_supported,  /* System.Diagnostics.Debugger.IsSupported */
     "false",  /* System.Runtime.TieredCompilation */
     tpa_list,
     MONO_MEADOW_EXECUTABLE_PARTITION_NAME,

@@ -52,7 +52,7 @@ ifeq ($(CONFIG_EXAMPLES_MONO),y)
   MONO_AOBJS = $(MONO_BUILD_DIR)/mini/libmonosgen-2.0.a \
                $(MONO_BUILD_DIR)/mini/libmono-component-marshal-ilgen-static.a \
                $(MONO_BUILD_DIR)/mini/libmono-component-hot_reload-stub-static.a \
-               $(MONO_BUILD_DIR)/mini/libmono-component-debugger-stub-static.a \
+               $(MONO_BUILD_DIR)/mini/libmono-component-debugger-static.a \
                $(MONO_BUILD_DIR)/mini/libmono-component-diagnostics_tracing-stub-static.a \
                $(MONO_BUILD_DIR)/minipal/minipal/libminipal.a \
                $(MONO_BUILD_DIR)/minipal/minipal/libaotminipal.a \
